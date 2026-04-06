@@ -3,6 +3,12 @@ import WithdrawModal from "../components/WithdrawModal";
 import BlockedModal from "../components/BlockedModal";
 import { ADMIN_BALANCE } from "../constants";
 
+// ── Get display name (last name if multiple names) ───────────────────────
+function getDisplayName(name) {
+  const parts = name.split(" ");
+  return parts.length > 1 ? parts[parts.length - 1] : name;
+}
+
 // ── Generate a stable unique account ID from user id ─────────────────────
 function generateAccountId(userId) {
   const seed = String(userId || Date.now());
@@ -95,6 +101,7 @@ export default function Dashboard({ user, onLogout }) {
 
           .fvb-hero { padding: 24px 16px !important; }
           .fvb-hero-content { flex-direction: column !important; align-items: flex-start !important; gap: 20px !important; }
+          .fvb-hero-greeting { font-size: 20px !important; }
           .fvb-hero-balance { font-size: 28px !important; }
           .fvb-hero-actions { flex-wrap: wrap !important; gap: 8px !important; }
           .fvb-hero-btn { padding: 10px 14px !important; font-size: 12px !important; }
@@ -148,7 +155,7 @@ export default function Dashboard({ user, onLogout }) {
             <span style={s.notifDot} />
           </div>
           <div style={s.avatar}>{user.name.split(" ").map(n => n[0]).join("")}</div>
-          <span style={s.userName}>{user.name}</span>
+          <span style={s.userName}>{getDisplayName(user.name)}</span>
           <button onClick={onLogout} style={s.logoutBtn}>Sign Out</button>
         </div>
         {/* Mobile hamburger */}
@@ -171,7 +178,7 @@ export default function Dashboard({ user, onLogout }) {
               {user.name.split(" ").map(n => n[0]).join("")}
             </div>
             <div>
-              <div style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>{user.name}</div>
+              <div style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>{getDisplayName(user.name)}</div>
               <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 12 }}>Account {user.accountNumber}</div>
             </div>
           </div>
@@ -186,6 +193,7 @@ export default function Dashboard({ user, onLogout }) {
       <div style={s.heroBanner} className="fvb-hero">
         <div style={s.heroContent} className="fvb-hero-content">
           <div>
+            <h2 style={s.heroGreeting} className="fvb-hero-greeting">Hello {getDisplayName(user.name)}!</h2>
             <p style={s.heroLabel}>Total Account Balance</p>
             <h1 style={s.heroBalance} className="fvb-hero-balance">
               ${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -389,6 +397,7 @@ const s = {
   // hero
   heroBanner: { background: "linear-gradient(135deg,#0a2647 0%,#1a3a5c 60%,#205081 100%)", padding: "36px 40px" },
   heroContent: { maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 },
+  heroGreeting: { color: "#fff", fontSize: 24, fontWeight: "bold", margin: "0 0 16px", letterSpacing: "0.02em" },
   heroLabel: { color: "rgba(255,255,255,0.6)", fontSize: 11, marginBottom: 8, letterSpacing: "0.1em", textTransform: "uppercase" },
   heroBalance: { color: "#fff", fontSize: 44, fontWeight: "bold", margin: "0 0 10px", letterSpacing: "0.02em" },
   accountIdRow: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" },
