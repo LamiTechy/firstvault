@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_BALANCE } from "../constants";
+import { ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_BALANCE, ADMIN_NAME } from "../constants";
 
 // ── Seed users (non-admin) ───────────────────────────────────────────────
 const SEED_USERS = [
@@ -12,7 +12,7 @@ const ADMIN_USER = {
   id: 0,
   username: ADMIN_USERNAME,
   password: ADMIN_PASSWORD,
-  name: "Ire Ejeh",
+  name: ADMIN_NAME,
   accountNumber: "****8821",
   balance: ADMIN_BALANCE,
   isAdmin: true,

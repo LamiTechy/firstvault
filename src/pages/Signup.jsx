@@ -60,19 +60,19 @@ export default function Signup({ onSignup, onBack }) {
 
   return (
     <div style={S.root}>
-      <div style={S.bgLeft} /><div style={S.bgRight} />
-      <nav style={S.nav}>
+      <div style={S.bgLeft} className="fvb-bg-left" /><div style={S.bgRight} className="fvb-bg-right" />
+      <nav style={S.nav} className="fvb-nav">
         <div style={S.navLogo}>
           <div style={S.logoIcon}><CardSVG /></div>
           <span style={S.logoText} className="fvb-logo-text">FirstVault Bank</span>
         </div>
-        <div style={S.navLinks}>
+        <div style={S.navLinks} className="fvb-nav-links">
           {["Personal","Business","Support"].map(l => <span key={l} style={S.navLink}>{l}</span>)}
         </div>
       </nav>
 
-      <div style={S.content}>
-        <div style={S.leftPanel}>
+      <div style={S.content} className="fvb-content">
+        <div style={S.leftPanel} className="fvb-left-panel">
           <div style={S.badge}>FDIC Insured · Member</div>
           <h1 style={S.headline} className="fvb-headline">Open your account<br /><span style={S.accent}>in minutes.</span></h1>
           <p style={S.subtext} className="fvb-subtext">Join over 1.2 million customers who trust FirstVault Bank. No hidden fees, no paperwork.</p>
@@ -91,7 +91,7 @@ export default function Signup({ onSignup, onBack }) {
           </div>
         </div>
 
-        <div style={S.card}>
+        <div style={S.card} className="fvb-card">
           <div style={S.cardTop}>
             <div style={S.cardLogoSm}><CardSVGBlue /></div>
             <span style={S.cardBank}>FirstVault Bank</span>
@@ -115,23 +115,23 @@ export default function Signup({ onSignup, onBack }) {
           </div>
 
           <h2 style={S.cardTitle} className="fvb-card-title">{step === 1 ? "Tell us about yourself" : "Create your login"}</h2>
-          <p style={S.cardSub}>{step === 1 ? "Step 1 of 2 — Personal details" : "Step 2 of 2 — Secure credentials"}</p>
+          <p style={S.cardSub} className="fvb-card-sub">Step {step} of 2 — {step === 1 ? "Personal details" : "Secure credentials"}</p>
 
           {step === 1 && (
             <form onSubmit={handleNext} style={S.form}>
-              <div style={S.row2}>
+              <div style={S.row2} className="fvb-signup-row2">
                 <div style={S.field}>
                   <label style={S.label}><UserIcon sm /> First Name</label>
-                  <input style={S.input} placeholder="John" value={form.firstName} onChange={set("firstName")} required />
+                  <input style={S.input} className="fvb-input" placeholder="John" value={form.firstName} onChange={set("firstName")} required />
                 </div>
                 <div style={S.field}>
                   <label style={S.label}><UserIcon sm /> Last Name</label>
-                  <input style={S.input} placeholder="Doe" value={form.lastName} onChange={set("lastName")} required />
+                  <input style={S.input} className="fvb-input" placeholder="Doe" value={form.lastName} onChange={set("lastName")} required />
                 </div>
               </div>
               <div style={S.field}>
                 <label style={S.label}><MailIcon /> Email Address</label>
-                <input style={S.input} type="email" placeholder="john@example.com" value={form.email} onChange={set("email")} required />
+                <input style={S.input} className="fvb-input" type="email" placeholder="john@example.com" value={form.email} onChange={set("email")} required />
               </div>
               {error && <ErrBox msg={error} />}
               <button type="submit" style={S.submitBtn} className="fvb-submit-btn">Continue →</button>
@@ -142,12 +142,12 @@ export default function Signup({ onSignup, onBack }) {
             <form onSubmit={handleSubmit} style={S.form}>
               <div style={S.field}>
                 <label style={S.label}><AtIcon /> Username</label>
-                <input style={S.input} placeholder="e.g. john.doe" value={form.username} onChange={set("username")} required autoComplete="username" />
+                <input style={S.input} className="fvb-input" placeholder="e.g. john.doe" value={form.username} onChange={set("username")} required autoComplete="username" />
               </div>
               <div style={S.field}>
                 <label style={S.label}><LockIcon /> Password</label>
                 <div style={{ position: "relative" }}>
-                  <input style={{ ...S.input, paddingRight: 40 }} type={showPass ? "text" : "password"} placeholder="Min. 6 characters" value={form.password} onChange={set("password")} required autoComplete="new-password" />
+                  <input style={{ ...S.input, paddingRight: 40 }} className="fvb-input" type={showPass ? "text" : "password"} placeholder="Min. 6 characters" value={form.password} onChange={set("password")} required autoComplete="new-password" />
                   <button type="button" style={S.eyeBtn} onClick={() => setShowPass(!showPass)}>
                     {showPass ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
@@ -162,7 +162,7 @@ export default function Signup({ onSignup, onBack }) {
               <div style={S.field}>
                 <label style={S.label}><LockIcon /> Confirm Password</label>
                 <div style={{ position: "relative" }}>
-                  <input style={{ ...S.input, paddingRight: 40 }} type={showConfirm ? "text" : "password"} placeholder="Repeat your password" value={form.confirmPassword} onChange={set("confirmPassword")} required autoComplete="new-password" />
+                  <input style={{ ...S.input, paddingRight: 40 }} className="fvb-input" type={showConfirm ? "text" : "password"} placeholder="Repeat your password" value={form.confirmPassword} onChange={set("confirmPassword")} required autoComplete="new-password" />
                   <button type="button" style={S.eyeBtn} onClick={() => setShowConfirm(!showConfirm)}>
                     {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
@@ -183,7 +183,7 @@ export default function Signup({ onSignup, onBack }) {
         </div>
       </div>
 
-      <footer style={S.footer}>
+      <footer style={S.footer} className="fvb-footer">
         <span>© 2025 FirstVault Bank, N.A. Member FDIC.</span>
         <span style={S.dot}>·</span><span>Equal Housing Lender</span>
         <span style={S.dot}>·</span><span>Privacy Policy</span>
@@ -192,28 +192,37 @@ export default function Signup({ onSignup, onBack }) {
 
       <style>{`
         @media (max-width: 768px) {
-          .fvb-signup-left { display: none !important; }
-          .fvb-signup-content {
-            padding: 20px 16px !important;
+          .fvb-left-panel { display: none !important; }
+          .fvb-content {
+            padding: 24px 20px !important;
             justify-content: center !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 20px !important;
           }
-          .fvb-signup-card {
+          .fvb-card {
             width: 100% !important;
             max-width: 100% !important;
             padding: 28px 20px 24px !important;
+            border-radius: 12px !important;
+            margin: 0 auto !important;
           }
-          .fvb-signup-nav {
+          .fvb-nav {
             padding: 14px 20px !important;
           }
-          .fvb-signup-navlinks { display: none !important; }
-          .fvb-signup-row2 {
-            flex-direction: column !important;
+          .fvb-nav-links { display: none !important; }
+          .fvb-bg-right {
+            width: 100% !important;
+            right: 0 !important;
+            background: #f4f6f9 !important;
           }
           .fvb-logo-text { font-size: 16px !important; }
           .fvb-headline { font-size: 28px !important; }
           .fvb-subtext { font-size: 14px !important; }
           .fvb-card-title { font-size: 20px !important; }
+          .fvb-card-sub { font-size: 12px !important; }
           .fvb-submit-btn { font-size: 14px !important; padding: 12px !important; }
+          .fvb-input { font-size: 14px !important; padding: 10px 12px !important; }
         }
       `}</style>
     </div>
