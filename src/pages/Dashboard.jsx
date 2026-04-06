@@ -18,25 +18,63 @@ function generateAccountId(userId) {
   return `${part1}-${part2}-${part3}-${part4}`;
 }
 
-const TRANSACTIONS = [
-  { id: 1, desc: "Direct Deposit — Employer", date: "Jun 28, 2025", amount: +200000.00, type: "credit" },
-];
+function getTransactionKey(username) {
+  return `fvb_transactions_${username}`;
+}
+
+function loadTransactions(user) {
+  if (typeof window === "undefined") return [];
+  const saved = JSON.parse(window.localStorage.getItem(getTransactionKey(user.username)) || "null");
+  if (Array.isArray(saved) && saved.length) return saved;
+  if (user.isAdmin) {
+    return [
+      { id: 1, desc: "Direct Deposit", date: "Jun 28, 2025", amount: 150000.0, type: "credit" },
+    ];
+  }
+  return [];
+}
+
+function saveTransactions(user, transactions) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(getTransactionKey(user.username), JSON.stringify(transactions));
+}
 
 export default function Dashboard({ user, onLogout }) {
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showBlocked, setShowBlocked]   = useState(false);
   const [maskId, setMaskId]             = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Admin gets the hardcoded balance; all other users show their own (defaults to 0)
-  const balance   = user.isAdmin ? ADMIN_BALANCE : (user.balance ?? 0);
+  const [currentBalance, setCurrentBalance] = useState(user.isAdmin ? ADMIN_BALANCE : (user.balance ?? 0));
+  const [transactions, setTransactions] = useState(() => loadTransactions(user));
   const accountId = useMemo(() => generateAccountId(user.id), [user.id]);
 
   const maskedId = maskId
     ? "••••-••••-••••-" + accountId.split("-")[3]
     : accountId;
 
-  const handleWithdrawSubmit = () => {
+  const handleWithdrawSubmit = ({ amount, recipientName }) => {
+    const newTx = {
+      id: Date.now(),
+      desc: recipientName ? `Transfer to ${recipientName}` : "External transfer",
+      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      amount: -Math.abs(amount),
+      type: "debit",
+    };
+
+    const next = [newTx, ...transactions];
+    setTransactions(next);
+    saveTransactions(user, next);
+
+    if (!user.isAdmin) {
+      const nextBalance = Math.max(0, currentBalance - Math.abs(amount));
+      setCurrentBalance(nextBalance);
+      const savedUsers = JSON.parse(window.localStorage.getItem("fvb_users") || "[]");
+      const updatedUsers = savedUsers.map((u) =>
+        u.username === user.username ? { ...u, balance: nextBalance } : u
+      );
+      window.localStorage.setItem("fvb_users", JSON.stringify(updatedUsers));
+    }
+
     setShowWithdraw(false);
     setShowBlocked(true);
   };
@@ -150,7 +188,7 @@ export default function Dashboard({ user, onLogout }) {
           <div>
             <p style={s.heroLabel}>Total Account Balance</p>
             <h1 style={s.heroBalance} className="fvb-hero-balance">
-              ${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              ${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </h1>
             <div style={s.accountIdRow}>
               <span style={s.heroSub}>Account ID:&nbsp;</span>
@@ -181,7 +219,7 @@ export default function Dashboard({ user, onLogout }) {
       {/* ── Stat Cards ─────────────────────────────────────── */}
       <div style={s.cardsRow} className="fvb-cards-row">
         {[
-          { label: "Available Balance", value: `$${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, icon: <WalletIcon color="#0a2647" size={20} />, color: "#0a2647" },
+          { label: "Available Balance", value: `$${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, icon: <WalletIcon color="#0a2647" size={20} />, color: "#0a2647" },
         ].map(card => (
           <div key={card.label} style={s.statCard} className="fvb-stat-card">
             <div style={{ ...s.statIcon, background: card.color + "18" }}>{card.icon}</div>
@@ -207,18 +245,24 @@ export default function Dashboard({ user, onLogout }) {
             <span style={{ flex: 1.5, textAlign: "center" }}>Date</span>
             <span style={{ flex: 1, textAlign: "right" }}>Amount</span>
           </div>
-          {TRANSACTIONS.map(tx => (
-            <div key={tx.id} style={s.txRow} className="fvb-tx-row">
-              <div style={{ flex: 3, display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ ...s.txDot, background: tx.type === "credit" ? "#16a34a" : "#dc2626" }} />
-                <span style={s.txDesc}>{tx.desc}</span>
-              </div>
-              <span style={{ ...s.txDate, flex: 1.5, textAlign: "center" }} className="fvb-tx-date">{tx.date}</span>
-              <span style={{ ...s.txAmt, flex: 1, textAlign: "right", color: tx.type === "credit" ? "#16a34a" : "#dc2626" }} className="fvb-tx-amt">
-                {tx.type === "credit" ? "+" : "-"}${Math.abs(tx.amount).toFixed(2)}
-              </span>
+          {transactions.length === 0 ? (
+            <div style={s.emptyTx}>
+              <p style={s.emptyTxText}>No recent transactions yet. Your activity will appear here.</p>
             </div>
-          ))}
+          ) : (
+            transactions.map(tx => (
+              <div key={tx.id} style={s.txRow} className="fvb-tx-row">
+                <div style={{ flex: 3, display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ ...s.txDot, background: tx.type === "credit" ? "#16a34a" : "#dc2626" }} />
+                  <span style={s.txDesc}>{tx.desc}</span>
+                </div>
+                <span style={{ ...s.txDate, flex: 1.5, textAlign: "center" }} className="fvb-tx-date">{tx.date}</span>
+                <span style={{ ...s.txAmt, flex: 1, textAlign: "right", color: tx.type === "credit" ? "#16a34a" : "#dc2626" }} className="fvb-tx-amt">
+                  {tx.type === "credit" ? "+" : "-"}${Math.abs(tx.amount).toFixed(2)}
+                </span>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Right sidebar */}
@@ -286,7 +330,7 @@ export default function Dashboard({ user, onLogout }) {
         <WithdrawModal
           onClose={() => setShowWithdraw(false)}
           onSubmit={handleWithdrawSubmit}
-          balance={balance}
+          balance={currentBalance}
           user={user}
           accountId={accountId}
         />
@@ -377,6 +421,8 @@ const s = {
   txDesc: { fontSize: 13.5, color: "#334155" },
   txDate: { fontSize: 12.5, color: "#94a3b8" },
   txAmt: { fontSize: 14, fontWeight: "600" },
+  emptyTx: { padding: "28px 18px", borderRadius: 14, border: "1px dashed #cbd5e1", background: "#f8fafc", textAlign: "center" },
+  emptyTxText: { margin: 0, color: "#64748b", fontSize: 13 },
 
   // sidebar
   sidebar: { width: 280, flexShrink: 0 },

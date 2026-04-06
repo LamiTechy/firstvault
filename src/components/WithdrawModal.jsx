@@ -14,7 +14,13 @@ export default function WithdrawModal({ onClose, onSubmit, balance, user, accoun
     if (!recipientAcct.trim()) return setError("Please enter the destination account number.");
     if (recipientAcct.trim().length < 6) return setError("Account number must be at least 6 digits.");
     setError("");
-    onSubmit();
+    onSubmit({
+      amount: parseFloat(amount),
+      recipientName: recipientName.trim(),
+      recipientAcct: recipientAcct.trim(),
+      bankName: bankName.trim(),
+      note: note.trim(),
+    });
   };
 
   return (
