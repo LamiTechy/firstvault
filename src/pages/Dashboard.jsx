@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import WithdrawModal from "../components/WithdrawModal";
 import BlockedModal from "../components/BlockedModal";
+import { ADMIN_BALANCE } from "../constants";
 
 // ── Generate a stable unique account ID from user id ─────────────────────
 function generateAccountId(userId) {
@@ -18,28 +19,19 @@ function generateAccountId(userId) {
 }
 
 const TRANSACTIONS = [
-  { id: 1, desc: "Direct Deposit — Employer",   date: "Jun 28, 2025", amount: +200000.00, type: "credit" },
-  // { id: 2, desc: "Amazon.com Purchase",          date: "Jun 27, 2025", amount: -89.99,  type: "debit"  },
-  // { id: 3, desc: "Utility Bill — ConEd",         date: "Jun 25, 2025", amount: -134.50, type: "debit"  },
-  // { id: 4, desc: "Zelle Transfer from Mike",     date: "Jun 24, 2025", amount: +500.00, type: "credit" },
-  // { id: 5, desc: "Grocery Store — Whole Foods",  date: "Jun 22, 2025", amount: -67.30,  type: "debit"  },
-  // { id: 6, desc: "Netflix Subscription",         date: "Jun 20, 2025", amount: -15.99,  type: "debit"  },
-  // { id: 7, desc: "Interest Earned",              date: "Jun 18, 2025", amount: +12.40,  type: "credit" },
-  // { id: 8, desc: "ATM Withdrawal",               date: "Jun 15, 2025", amount: -200.00, type: "debit"  },
+  { id: 1, desc: "Direct Deposit — Employer", date: "Jun 28, 2025", amount: +200000.00, type: "credit" },
 ];
 
 export default function Dashboard({ user, onLogout }) {
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showBlocked, setShowBlocked]   = useState(false);
   const [maskId, setMaskId]             = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const balance   = 100000.00;
+  // Admin gets the hardcoded balance; all other users show their own (defaults to 0)
+  const balance   = user.isAdmin ? ADMIN_BALANCE : (user.balance ?? 0);
   const accountId = useMemo(() => generateAccountId(user.id), [user.id]);
-  const displayId = maskId
-    ? accountId.replace(/\d(?=\d{4})/g, "•").replace(/[^•\-]/g, (c) => (/\d/.test(c) ? c : c))
-    : accountId;
 
-  // simpler masking: show last segment only
   const maskedId = maskId
     ? "••••-••••-••••-" + accountId.split("-")[3]
     : accountId;
@@ -51,21 +43,68 @@ export default function Dashboard({ user, onLogout }) {
 
   return (
     <div style={s.root}>
+      {/* ── Responsive Styles ───────────────────────────────── */}
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Mobile nav links hidden by default on small screens */
+        @media (max-width: 768px) {
+          .fvb-nav-links { display: none !important; }
+          .fvb-nav-right-full { display: none !important; }
+          .fvb-hamburger { display: flex !important; }
+          .fvb-nav { padding: 0 16px !important; height: 56px !important; }
+          .fvb-logo-text { font-size: 14px !important; }
+
+          .fvb-hero { padding: 24px 16px !important; }
+          .fvb-hero-content { flex-direction: column !important; align-items: flex-start !important; gap: 20px !important; }
+          .fvb-hero-balance { font-size: 28px !important; }
+          .fvb-hero-actions { flex-wrap: wrap !important; gap: 8px !important; }
+          .fvb-hero-btn { padding: 10px 14px !important; font-size: 12px !important; }
+
+          .fvb-cards-row { padding: 16px 16px 0 !important; }
+          .fvb-stat-card { min-width: calc(50% - 8px) !important; }
+
+          .fvb-main { flex-direction: column !important; padding: 16px !important; gap: 16px !important; }
+          .fvb-sidebar { width: 100% !important; }
+          .fvb-tx-panel { overflow-x: auto !important; }
+
+          .fvb-table-head { display: none !important; }
+          .fvb-tx-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 4px !important;
+            padding: 12px !important;
+          }
+          .fvb-tx-date { text-align: left !important; }
+          .fvb-tx-amt { text-align: left !important; }
+
+          .fvb-quick-grid { grid-template-columns: repeat(2, 1fr) !important; }
+
+          .fvb-mobile-menu {
+            display: flex !important;
+          }
+        }
+
+        @media (min-width: 769px) {
+          .fvb-hamburger { display: none !important; }
+          .fvb-mobile-menu { display: none !important; }
+        }
+      `}</style>
 
       {/* ── Navbar ─────────────────────────────────────────── */}
-      <nav style={s.nav}>
+      <nav style={s.nav} className="fvb-nav">
         <div style={s.navLeft}>
           <div style={s.navLogo}>
             <div style={s.logoBox}><CreditCardIcon color="#fff" size={18} /></div>
-            <span style={s.logoText}>FirstVault Bank</span>
+            <span style={s.logoText} className="fvb-logo-text">FirstVault Bank</span>
           </div>
-          <div style={s.navLinks}>
+          <div style={s.navLinks} className="fvb-nav-links">
             {["Overview","Accounts","Transfers","Payments","Invest"].map(l => (
               <span key={l} style={s.navLink}>{l}</span>
             ))}
           </div>
         </div>
-        <div style={s.navRight}>
+        <div style={s.navRight} className="fvb-nav-right-full">
           <div style={s.notifWrap}>
             <BellIcon color="#fff" size={18} />
             <span style={s.notifDot} />
@@ -74,37 +113,65 @@ export default function Dashboard({ user, onLogout }) {
           <span style={s.userName}>{user.name}</span>
           <button onClick={onLogout} style={s.logoutBtn}>Sign Out</button>
         </div>
+        {/* Mobile hamburger */}
+        <button
+          className="fvb-hamburger"
+          style={s.hamburger}
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        >
+          <span style={{ ...s.hamburgerLine, transform: mobileMenuOpen ? "rotate(45deg) translateY(6px)" : "none" }} />
+          <span style={{ ...s.hamburgerLine, opacity: mobileMenuOpen ? 0 : 1 }} />
+          <span style={{ ...s.hamburgerLine, transform: mobileMenuOpen ? "rotate(-45deg) translateY(-6px)" : "none" }} />
+        </button>
       </nav>
 
+      {/* ── Mobile Menu Dropdown ────────────────────────────── */}
+      {mobileMenuOpen && (
+        <div className="fvb-mobile-menu" style={s.mobileMenu}>
+          <div style={s.mobileMenuUser}>
+            <div style={{ ...s.avatar, width: 42, height: 42, fontSize: 15 }}>
+              {user.name.split(" ").map(n => n[0]).join("")}
+            </div>
+            <div>
+              <div style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>{user.name}</div>
+              <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 12 }}>Account {user.accountNumber}</div>
+            </div>
+          </div>
+          {["Overview","Accounts","Transfers","Payments","Invest"].map(l => (
+            <button key={l} style={s.mobileMenuItem} onClick={() => setMobileMenuOpen(false)}>{l}</button>
+          ))}
+          <button style={s.mobileLogout} onClick={onLogout}>Sign Out</button>
+        </div>
+      )}
+
       {/* ── Hero Banner ────────────────────────────────────── */}
-      <div style={s.heroBanner}>
-        <div style={s.heroContent}>
+      <div style={s.heroBanner} className="fvb-hero">
+        <div style={s.heroContent} className="fvb-hero-content">
           <div>
             <p style={s.heroLabel}>Total Account Balance</p>
-            <h1 style={s.heroBalance}>
+            <h1 style={s.heroBalance} className="fvb-hero-balance">
               ${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </h1>
-            {/* Account ID row */}
             <div style={s.accountIdRow}>
               <span style={s.heroSub}>Account ID:&nbsp;</span>
               <span style={s.accountIdValue}>{maskedId}</span>
-              <button style={s.maskToggle} onClick={() => setMaskId(v => !v)} title={maskId ? "Show full ID" : "Hide ID"}>
+              <button style={s.maskToggle} onClick={() => setMaskId(v => !v)}>
                 {maskId ? <EyeIcon color="rgba(255,255,255,0.6)" size={14} /> : <EyeOffIcon color="rgba(255,255,255,0.6)" size={14} />}
               </button>
-              <button style={s.copyBtn} onClick={() => navigator.clipboard?.writeText(accountId)} title="Copy ID">
+              <button style={s.copyBtn} onClick={() => navigator.clipboard?.writeText(accountId)}>
                 <CopyIcon color="rgba(255,255,255,0.6)" size={14} />
               </button>
             </div>
             <p style={s.heroSub}>Account ending {user.accountNumber} · Checking Account</p>
           </div>
-          <div style={s.heroActions}>
-            <button style={s.heroBtn} onClick={() => setShowWithdraw(true)}>
+          <div style={s.heroActions} className="fvb-hero-actions">
+            <button style={s.heroBtn} className="fvb-hero-btn" onClick={() => setShowWithdraw(true)}>
               <ArrowDownIcon color="#0a2647" size={16} /> Withdraw
             </button>
-            <button style={{ ...s.heroBtn, ...s.heroBtnOutline }}>
+            <button style={{ ...s.heroBtn, ...s.heroBtnOutline }} className="fvb-hero-btn">
               <ArrowRightLeftIcon color="#fff" size={16} /> Transfer
             </button>
-            <button style={{ ...s.heroBtn, ...s.heroBtnOutline }}>
+            <button style={{ ...s.heroBtn, ...s.heroBtnOutline }} className="fvb-hero-btn">
               <ReceiptIcon color="#fff" size={16} /> Pay Bills
             </button>
           </div>
@@ -112,14 +179,11 @@ export default function Dashboard({ user, onLogout }) {
       </div>
 
       {/* ── Stat Cards ─────────────────────────────────────── */}
-      <div style={s.cardsRow}>
+      <div style={s.cardsRow} className="fvb-cards-row">
         {[
-          { label: "Available Balance",    value: "$200,000.00",  icon: <WalletIcon color="#0a2647" size={20} />,    color: "#0a2647" },
-          // { label: "Pending Transactions", value: "$0.00",         icon: <ClockIcon color="#d97706" size={20} />,     color: "#d97706" },
-          // { label: "Monthly Spending",     value: "$507.78",       icon: <TrendingDownIcon color="#dc2626" size={20}/>, color: "#dc2626" },
-          // { label: "Rewards Points",       value: "12,450 pts",    icon: <StarIcon color="#7c3aed" size={20} />,       color: "#7c3aed" },
+          { label: "Available Balance", value: `$${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, icon: <WalletIcon color="#0a2647" size={20} />, color: "#0a2647" },
         ].map(card => (
-          <div key={card.label} style={s.statCard}>
+          <div key={card.label} style={s.statCard} className="fvb-stat-card">
             <div style={{ ...s.statIcon, background: card.color + "18" }}>{card.icon}</div>
             <div>
               <p style={s.statLabel}>{card.label}</p>
@@ -130,27 +194,27 @@ export default function Dashboard({ user, onLogout }) {
       </div>
 
       {/* ── Main body ──────────────────────────────────────── */}
-      <div style={s.main}>
+      <div style={s.main} className="fvb-main">
 
         {/* Transactions table */}
-        <div style={s.txPanel}>
+        <div style={s.txPanel} className="fvb-tx-panel">
           <div style={s.panelHeader}>
             <h2 style={s.panelTitle}>Recent Transactions</h2>
             <span style={s.viewAll}>View All →</span>
           </div>
-          <div style={s.tableHead}>
+          <div style={s.tableHead} className="fvb-table-head">
             <span style={{ flex: 3 }}>Description</span>
             <span style={{ flex: 1.5, textAlign: "center" }}>Date</span>
             <span style={{ flex: 1, textAlign: "right" }}>Amount</span>
           </div>
           {TRANSACTIONS.map(tx => (
-            <div key={tx.id} style={s.txRow}>
+            <div key={tx.id} style={s.txRow} className="fvb-tx-row">
               <div style={{ flex: 3, display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ ...s.txDot, background: tx.type === "credit" ? "#16a34a" : "#dc2626" }} />
                 <span style={s.txDesc}>{tx.desc}</span>
               </div>
-              <span style={{ ...s.txDate, flex: 1.5, textAlign: "center" }}>{tx.date}</span>
-              <span style={{ ...s.txAmt, flex: 1, textAlign: "right", color: tx.type === "credit" ? "#16a34a" : "#dc2626" }}>
+              <span style={{ ...s.txDate, flex: 1.5, textAlign: "center" }} className="fvb-tx-date">{tx.date}</span>
+              <span style={{ ...s.txAmt, flex: 1, textAlign: "right", color: tx.type === "credit" ? "#16a34a" : "#dc2626" }} className="fvb-tx-amt">
                 {tx.type === "credit" ? "+" : "-"}${Math.abs(tx.amount).toFixed(2)}
               </span>
             </div>
@@ -158,7 +222,7 @@ export default function Dashboard({ user, onLogout }) {
         </div>
 
         {/* Right sidebar */}
-        <div style={s.sidebar}>
+        <div style={s.sidebar} className="fvb-sidebar">
 
           {/* Quick Withdraw */}
           <div style={s.widget}>
@@ -167,7 +231,7 @@ export default function Dashboard({ user, onLogout }) {
               <h3 style={s.widgetTitle}>Quick Withdraw</h3>
             </div>
             <p style={s.widgetSub}>Tap an amount or enter your own</p>
-            <div style={s.quickGrid}>
+            <div style={s.quickGrid} className="fvb-quick-grid">
               {[100, 500, 1000, 5000].map(amt => (
                 <button key={amt} style={s.quickBtn} onClick={() => setShowWithdraw(true)}>
                   ${amt.toLocaleString()}
@@ -232,13 +296,7 @@ export default function Dashboard({ user, onLogout }) {
   );
 }
 
-// ── Lucide-style SVG icon components ─────────────────────────────────────
-const ic = (path, extra = "") => ({ color = "#000", size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    dangerouslySetInnerHTML={{ __html: path }} />
-);
-
+// ── SVG icon components ──────────────────────────────────────────────────
 const CreditCardIcon    = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M2 11h20"/><circle cx="6" cy="15" r="1.5" fill={color} stroke="none"/></svg>;
 const BellIcon          = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>;
 const ArrowDownIcon     = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>;
@@ -246,8 +304,6 @@ const ArrowRightLeftIcon= ({ color, size }) => <svg width={size} height={size} v
 const ReceiptIcon       = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>;
 const WalletIcon        = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2v-5"/><path d="M16 12h6"/><circle cx="19" cy="12" r="1" fill={color} stroke="none"/></svg>;
 const ClockIcon         = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
-const TrendingDownIcon  = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>;
-const StarIcon          = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
 const BanknoteIcon      = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>;
 const PencilIcon        = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>;
 const FingerprintIcon   = ({ color, size }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0110 10"/><path d="M5 12a7 7 0 017-7"/><path d="M8 12a4 4 0 014-4"/><path d="M12 12v.01"/><path d="M12 16c0-2.5 1-4 3-5"/><path d="M12 20c0-4 2-7 5-8"/></svg>;
@@ -262,7 +318,7 @@ const s = {
   root: { minHeight: "100vh", background: "#f1f5f9", fontFamily: "'Georgia', serif" },
 
   // nav
-  nav: { background: "linear-gradient(90deg,#0a2647,#1a3a5c)", padding: "0 40px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 2px 12px rgba(0,0,0,0.25)" },
+  nav: { background: "linear-gradient(90deg,#0a2647,#1a3a5c)", padding: "0 40px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 2px 12px rgba(0,0,0,0.25)", position: "sticky", top: 0, zIndex: 100 },
   navLeft: { display: "flex", alignItems: "center", gap: 40 },
   navLogo: { display: "flex", alignItems: "center", gap: 10 },
   logoBox: { width: 34, height: 34, borderRadius: 7, background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center" },
@@ -276,12 +332,22 @@ const s = {
   userName: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
   logoutBtn: { background: "rgba(255,255,255,0.12)", color: "#fff", border: "1px solid rgba(255,255,255,0.25)", borderRadius: 6, padding: "6px 14px", fontSize: 12.5, cursor: "pointer", fontFamily: "inherit" },
 
+  // hamburger
+  hamburger: { display: "none", flexDirection: "column", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 6 },
+  hamburgerLine: { display: "block", width: 22, height: 2, background: "#fff", borderRadius: 2, transition: "transform 0.2s, opacity 0.2s" },
+
+  // mobile menu
+  mobileMenu: { display: "none", flexDirection: "column", background: "#0a2647", borderBottom: "1px solid rgba(255,255,255,0.1)", zIndex: 99, padding: "8px 0" },
+  mobileMenuUser: { display: "flex", alignItems: "center", gap: 12, padding: "12px 20px 16px", borderBottom: "1px solid rgba(255,255,255,0.1)", marginBottom: 8 },
+  mobileMenuItem: { background: "none", border: "none", color: "rgba(255,255,255,0.8)", fontSize: 15, padding: "12px 20px", textAlign: "left", cursor: "pointer", fontFamily: "inherit" },
+  mobileLogout: { background: "none", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", fontSize: 14, padding: "10px 20px", margin: "8px 20px 4px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", textAlign: "center" },
+
   // hero
   heroBanner: { background: "linear-gradient(135deg,#0a2647 0%,#1a3a5c 60%,#205081 100%)", padding: "36px 40px" },
   heroContent: { maxWidth: 1100, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 24 },
   heroLabel: { color: "rgba(255,255,255,0.6)", fontSize: 11, marginBottom: 8, letterSpacing: "0.1em", textTransform: "uppercase" },
   heroBalance: { color: "#fff", fontSize: 44, fontWeight: "bold", margin: "0 0 10px", letterSpacing: "0.02em" },
-  accountIdRow: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6 },
+  accountIdRow: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" },
   accountIdValue: { color: "rgba(255,255,255,0.9)", fontSize: 13, fontFamily: "monospace", letterSpacing: "0.08em" },
   maskToggle: { background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", padding: 2 },
   copyBtn: { background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", padding: 2 },
@@ -291,17 +357,17 @@ const s = {
   heroBtnOutline: { background: "rgba(255,255,255,0.1)", color: "#fff", border: "1.5px solid rgba(255,255,255,0.3)" },
 
   // stat cards
-  cardsRow: { display: "flex", gap: 16, padding: "24px 40px 0", maxWidth: 1180, margin: "0 auto", flexWrap: "wrap" },
+  cardsRow: { display: "flex", gap: 16, padding: "24px 40px 0", maxWidth: 1180, margin: "0 auto", flexWrap: "wrap", boxSizing: "border-box", width: "100%" },
   statCard: { flex: 1, minWidth: 200, background: "#fff", borderRadius: 12, padding: "18px 20px", display: "flex", alignItems: "center", gap: 16, boxShadow: "0 1px 6px rgba(0,0,0,0.07)", border: "1px solid #e2e8f0" },
   statIcon: { width: 44, height: 44, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
   statLabel: { fontSize: 11, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 },
   statValue: { fontSize: 18, fontWeight: "bold" },
 
   // main
-  main: { display: "flex", gap: 20, padding: "20px 40px 40px", maxWidth: 1180, margin: "0 auto" },
+  main: { display: "flex", gap: 20, padding: "20px 40px 40px", maxWidth: 1180, margin: "0 auto", boxSizing: "border-box", width: "100%" },
 
   // transactions
-  txPanel: { flex: 1, background: "#fff", borderRadius: 12, padding: "24px", boxShadow: "0 1px 6px rgba(0,0,0,0.07)", border: "1px solid #e2e8f0" },
+  txPanel: { flex: 1, background: "#fff", borderRadius: 12, padding: "24px", boxShadow: "0 1px 6px rgba(0,0,0,0.07)", border: "1px solid #e2e8f0", minWidth: 0 },
   panelHeader: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
   panelTitle: { fontSize: 17, fontWeight: "bold", color: "#0a2647", margin: 0 },
   viewAll: { fontSize: 13, color: "#1a3a5c", cursor: "pointer" },

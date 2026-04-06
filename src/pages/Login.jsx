@@ -1,22 +1,35 @@
 import { useState } from "react";
+import { ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_BALANCE } from "../constants";
 
+// ── Seed users (non-admin) ───────────────────────────────────────────────
 const SEED_USERS = [
-  { id: 1, username: "john.doe", password: "password123", name: "John Doe", accountNumber: "****4821" },
-  { id: 2, username: "jane.smith", password: "mybank456", name: "Jane Smith", accountNumber: "****7390" },
+  { id: 1, username: "john.doe", password: "password123", name: "John Doe", accountNumber: "****4821", balance: 0 },
+  { id: 2, username: "jane.smith", password: "mybank456", name: "Jane Smith", accountNumber: "****7390", balance: 0 },
 ];
+
+// ── Admin user object ────────────────────────────────────────────────────
+const ADMIN_USER = {
+  id: 0,
+  username: ADMIN_USERNAME,
+  password: ADMIN_PASSWORD,
+  name: "Ire Ejeh",
+  accountNumber: "****8821",
+  balance: ADMIN_BALANCE,
+  isAdmin: true,
+};
 
 function getAllUsers() {
   const saved = JSON.parse(localStorage.getItem("fvb_users") || "[]");
-  const seedIds = new Set(SEED_USERS.map(u => u.username));
+  const seedIds = new Set([...SEED_USERS.map(u => u.username), ADMIN_USERNAME]);
   const newOnly = saved.filter(u => !seedIds.has(u.username));
-  return [...SEED_USERS, ...newOnly];
+  return [ADMIN_USER, ...SEED_USERS, ...newOnly];
 }
 
 export default function Login({ onLogin, onSignup }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [username, setUsername]       = useState("");
+  const [password, setPassword]       = useState("");
+  const [error, setError]             = useState("");
+  const [loading, setLoading]         = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = (e) => {
@@ -25,7 +38,7 @@ export default function Login({ onLogin, onSignup }) {
     setLoading(true);
     setTimeout(() => {
       const found = getAllUsers().find(
-        (u) => u.username === username && u.password === password
+        (u) => u.username === username.toLowerCase() && u.password === password
       );
       if (found) {
         onLogin(found);
@@ -39,11 +52,11 @@ export default function Login({ onLogin, onSignup }) {
   return (
     <div style={styles.root}>
       {/* Background */}
-      <div style={styles.bgLeft} />
-      <div style={styles.bgRight} />
+      <div style={styles.bgLeft} className="fvb-bg-left" />
+      <div style={styles.bgRight} className="fvb-bg-right" />
 
       {/* Top bar */}
-      <nav style={styles.nav}>
+      <nav style={styles.nav} className="fvb-nav">
         <div style={styles.navLogo}>
           <div style={styles.logoIcon}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -53,26 +66,25 @@ export default function Login({ onLogin, onSignup }) {
               <circle cx="6" cy="15" r="1.5" fill="#fff"/>
             </svg>
           </div>
-          <span style={styles.logoText}>FirstVault Bank</span>
+          <span style={styles.logoText} className="fvb-logo-text">FirstVault Bank</span>
         </div>
-        <div style={styles.navLinks}>
+        <div style={styles.navLinks} className="fvb-nav-links">
           <span style={styles.navLink}>Personal</span>
           <span style={styles.navLink}>Business</span>
-          <span style={styles.navLink}>Loans</span>
           <span style={styles.navLink}>Support</span>
         </div>
       </nav>
 
       {/* Main content */}
-      <div style={styles.content}>
-        {/* Left panel */}
-        <div style={styles.leftPanel}>
+      <div style={styles.content} className="fvb-content">
+        {/* Left panel — hidden on mobile */}
+        <div style={styles.leftPanel} className="fvb-left-panel">
           <div style={styles.badge}>FDIC Insured · Member</div>
-          <h1 style={styles.headline}>
+          <h1 style={styles.headline} className="fvb-headline">
             Your money,<br />
             <span style={styles.headlineAccent}>protected & growing.</span>
           </h1>
-          <p style={styles.subtext}>
+          <p style={styles.subtext} className="fvb-subtext">
             Access your accounts securely, transfer funds, and manage your finances — all in one place.
           </p>
           <div style={styles.featureList}>
@@ -86,23 +98,23 @@ export default function Login({ onLogin, onSignup }) {
           <div style={styles.statsRow}>
             <div style={styles.stat}>
               <span style={styles.statNum}>$2.4B+</span>
-              <span style={styles.statLabel}>Assets managed</span>
+              <span style={styles.statLbl}>Assets managed</span>
             </div>
             <div style={styles.statDivider} />
             <div style={styles.stat}>
               <span style={styles.statNum}>1.2M+</span>
-              <span style={styles.statLabel}>Customers served</span>
+              <span style={styles.statLbl}>Customers served</span>
             </div>
             <div style={styles.statDivider} />
             <div style={styles.stat}>
               <span style={styles.statNum}>50+</span>
-              <span style={styles.statLabel}>Years of trust</span>
+              <span style={styles.statLbl}>Years of trust</span>
             </div>
           </div>
         </div>
 
         {/* Login card */}
-        <div style={styles.card}>
+        <div style={styles.card} className="fvb-card">
           <div style={styles.cardHeader}>
             <div style={styles.cardLogoSmall}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -114,7 +126,7 @@ export default function Login({ onLogin, onSignup }) {
             </div>
             <span style={styles.cardBankName}>FirstVault Bank</span>
           </div>
-          <h2 style={styles.cardTitle}>Sign In</h2>
+          <h2 style={styles.cardTitle} className="fvb-card-title">Sign In</h2>
           <p style={styles.cardSubtitle}>Access your account securely</p>
 
           <form onSubmit={handleSubmit} style={styles.form}>
@@ -159,7 +171,7 @@ export default function Login({ onLogin, onSignup }) {
               <span style={styles.forgotLink}>Forgot Username?</span>
             </div>
 
-            <button type="submit" style={styles.submitBtn} disabled={loading}>
+            <button type="submit" style={styles.submitBtn} className="fvb-submit-btn" disabled={loading}>
               {loading ? (
                 <span style={styles.loadingInner}>
                   <span style={styles.spinner} /> Signing in...
@@ -172,15 +184,11 @@ export default function Login({ onLogin, onSignup }) {
 
           <div style={styles.divider}><span style={styles.dividerText}>New to FirstVault?</span></div>
           <button style={styles.openAccountBtn} onClick={onSignup}>Open an Account</button>
-
-          <p style={styles.demoHint}>
-            Demo: <strong>john.doe</strong> / <strong>password123</strong>
-          </p>
         </div>
       </div>
 
       {/* Footer */}
-      <footer style={styles.footer}>
+      <footer style={styles.footer} className="fvb-footer">
         <span>© 2025 FirstVault Bank, N.A. Member FDIC.</span>
         <span style={styles.footerDot}>·</span>
         <span>Equal Housing Lender</span>
@@ -189,6 +197,50 @@ export default function Login({ onLogin, onSignup }) {
         <span style={styles.footerDot}>·</span>
         <span>Terms of Use</span>
       </footer>
+
+      {/* Responsive styles injected via <style> */}
+      <style>{`
+        @media (max-width: 768px) {
+          .fvb-left-panel { display: none !important; }
+          .fvb-content {
+            padding: 24px 20px !important;
+            justify-content: center !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 20px !important;
+          }
+          .fvb-card {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 28px 20px 24px !important;
+            border-radius: 12px !important;
+            margin: 0 auto !important;
+          }
+          .fvb-bg-right {
+            width: 100% !important;
+            right: 0 !important;
+            background: #f4f6f9 !important;
+          }
+          .fvb-nav {
+            padding: 14px 20px !important;
+          }
+          .fvb-nav-links { display: none !important; }
+          .fvb-footer {
+            padding: 12px 20px !important;
+            font-size: 10px !important;
+          }
+          .fvb-bg-left {
+            width: 100% !important;
+            clip-path: none !important;
+            height: 200px !important;
+          }
+          .fvb-logo-text { font-size: 16px !important; }
+          .fvb-card-title { font-size: 22px !important; }
+          .fvb-headline { font-size: 28px !important; }
+          .fvb-subtext { font-size: 14px !important; }
+          .fvb-submit-btn { font-size: 14px !important; padding: 12px !important; }
+        }
+      `}</style>
     </div>
   );
 }
@@ -208,6 +260,7 @@ const styles = {
     width: "55%", height: "100%",
     background: "linear-gradient(135deg, #0a2647 0%, #1a3a5c 50%, #144272 100%)",
     zIndex: 0, clipPath: "polygon(0 0, 100% 0, 82% 100%, 0 100%)",
+    className: "fvb-bg-left",
   },
   bgRight: {
     position: "absolute", top: 0, right: 0,
@@ -235,6 +288,7 @@ const styles = {
     position: "relative", zIndex: 10,
     flex: 1, display: "flex", alignItems: "center",
     padding: "60px 48px", gap: 60, maxWidth: 1100, margin: "0 auto", width: "100%",
+    boxSizing: "border-box",
   },
   leftPanel: { flex: 1, color: "#fff" },
   badge: {
@@ -258,13 +312,17 @@ const styles = {
   statsRow: { display: "flex", alignItems: "center", gap: 24 },
   stat: { display: "flex", flexDirection: "column" },
   statNum: { fontSize: 22, fontWeight: "bold", color: "#fff" },
-  statLabel: { fontSize: 11, color: "rgba(255,255,255,0.55)", marginTop: 2 },
+  statLbl: { fontSize: 11, color: "rgba(255,255,255,0.55)", marginTop: 2 },
   statDivider: { width: 1, height: 36, background: "rgba(255,255,255,0.2)" },
   card: {
-    width: 420, background: "#fff",
-    borderRadius: 16, boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
-    padding: "40px 40px 32px", flexShrink: 0,
+    width: 420,
+    background: "#fff",
+    borderRadius: 16,
+    boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+    padding: "40px 40px 32px",
+    flexShrink: 0,
     border: "1px solid #e2e8f0",
+    boxSizing: "border-box",
   },
   cardHeader: { display: "flex", alignItems: "center", gap: 8, marginBottom: 24 },
   cardLogoSmall: {
@@ -302,6 +360,7 @@ const styles = {
     cursor: "pointer", letterSpacing: "0.04em",
     transition: "opacity 0.2s",
     fontFamily: "inherit",
+    width: "100%",
   },
   loadingInner: { display: "flex", alignItems: "center", justifyContent: "center", gap: 10 },
   spinner: {
@@ -320,12 +379,6 @@ const styles = {
     background: "transparent", color: "#1a3a5c",
     fontSize: 14, fontWeight: "600", cursor: "pointer",
     fontFamily: "inherit", letterSpacing: "0.04em",
-  },
-  demoHint: {
-    marginTop: 16, fontSize: 12, color: "#94a3b8",
-    textAlign: "center", background: "#f8fafc",
-    borderRadius: 6, padding: "8px 12px",
-    border: "1px dashed #e2e8f0",
   },
   footer: {
     position: "relative", zIndex: 10,

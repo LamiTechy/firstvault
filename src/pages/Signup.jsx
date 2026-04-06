@@ -34,7 +34,15 @@ export default function Signup({ onSignup, onBack }) {
       const existing = JSON.parse(localStorage.getItem("fvb_users") || "[]");
       const taken = existing.find((u) => u.username === form.username.toLowerCase());
       if (taken) { setError("That username is already taken. Please choose another."); setLoading(false); return; }
-      const newUser = { id: Date.now(), username: form.username.toLowerCase(), password: form.password, name: `${form.firstName} ${form.lastName}`, email: form.email, accountNumber: generateAccountNumber() };
+      const newUser = {
+        id: Date.now(),
+        username: form.username.toLowerCase(),
+        password: form.password,
+        name: `${form.firstName} ${form.lastName}`,
+        email: form.email,
+        accountNumber: generateAccountNumber(),
+        balance: 0, // ← new users always start at $0
+      };
       localStorage.setItem("fvb_users", JSON.stringify([...existing, newUser]));
       setLoading(false);
       onSignup(newUser);
@@ -56,18 +64,18 @@ export default function Signup({ onSignup, onBack }) {
       <nav style={S.nav}>
         <div style={S.navLogo}>
           <div style={S.logoIcon}><CardSVG /></div>
-          <span style={S.logoText}>FirstVault Bank</span>
+          <span style={S.logoText} className="fvb-logo-text">FirstVault Bank</span>
         </div>
         <div style={S.navLinks}>
-          {["Personal","Business","Loans","Support"].map(l => <span key={l} style={S.navLink}>{l}</span>)}
+          {["Personal","Business","Support"].map(l => <span key={l} style={S.navLink}>{l}</span>)}
         </div>
       </nav>
 
       <div style={S.content}>
         <div style={S.leftPanel}>
           <div style={S.badge}>FDIC Insured · Member</div>
-          <h1 style={S.headline}>Open your account<br /><span style={S.accent}>in minutes.</span></h1>
-          <p style={S.subtext}>Join over 1.2 million customers who trust FirstVault Bank. No hidden fees, no paperwork.</p>
+          <h1 style={S.headline} className="fvb-headline">Open your account<br /><span style={S.accent}>in minutes.</span></h1>
+          <p style={S.subtext} className="fvb-subtext">Join over 1.2 million customers who trust FirstVault Bank. No hidden fees, no paperwork.</p>
           <div style={S.perks}>
             {[
               [<ShieldIcon />, "FDIC insured up to $250,000"],
@@ -106,7 +114,7 @@ export default function Signup({ onSignup, onBack }) {
             </div>
           </div>
 
-          <h2 style={S.cardTitle}>{step === 1 ? "Tell us about yourself" : "Create your login"}</h2>
+          <h2 style={S.cardTitle} className="fvb-card-title">{step === 1 ? "Tell us about yourself" : "Create your login"}</h2>
           <p style={S.cardSub}>{step === 1 ? "Step 1 of 2 — Personal details" : "Step 2 of 2 — Secure credentials"}</p>
 
           {step === 1 && (
@@ -126,7 +134,7 @@ export default function Signup({ onSignup, onBack }) {
                 <input style={S.input} type="email" placeholder="john@example.com" value={form.email} onChange={set("email")} required />
               </div>
               {error && <ErrBox msg={error} />}
-              <button type="submit" style={S.submitBtn}>Continue →</button>
+              <button type="submit" style={S.submitBtn} className="fvb-submit-btn">Continue →</button>
             </form>
           )}
 
@@ -163,7 +171,7 @@ export default function Signup({ onSignup, onBack }) {
               {error && <ErrBox msg={error} />}
               <div style={S.actionRow}>
                 <button type="button" style={S.backBtn} onClick={() => { setStep(1); setError(""); }}>← Back</button>
-                <button type="submit" style={S.submitBtn} disabled={loading}>
+                <button type="submit" style={S.submitBtn} className="fvb-submit-btn" disabled={loading}>
                   {loading ? <Spinner /> : "Create Account →"}
                 </button>
               </div>
@@ -181,6 +189,33 @@ export default function Signup({ onSignup, onBack }) {
         <span style={S.dot}>·</span><span>Privacy Policy</span>
         <span style={S.dot}>·</span><span>Terms of Use</span>
       </footer>
+
+      <style>{`
+        @media (max-width: 768px) {
+          .fvb-signup-left { display: none !important; }
+          .fvb-signup-content {
+            padding: 20px 16px !important;
+            justify-content: center !important;
+          }
+          .fvb-signup-card {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 28px 20px 24px !important;
+          }
+          .fvb-signup-nav {
+            padding: 14px 20px !important;
+          }
+          .fvb-signup-navlinks { display: none !important; }
+          .fvb-signup-row2 {
+            flex-direction: column !important;
+          }
+          .fvb-logo-text { font-size: 16px !important; }
+          .fvb-headline { font-size: 28px !important; }
+          .fvb-subtext { font-size: 14px !important; }
+          .fvb-card-title { font-size: 20px !important; }
+          .fvb-submit-btn { font-size: 14px !important; padding: 12px !important; }
+        }
+      `}</style>
     </div>
   );
 }
@@ -261,7 +296,7 @@ const S = {
   logoText: { color: "#fff", fontSize: 18, fontWeight: "bold", letterSpacing: "0.04em" },
   navLinks: { display: "flex", gap: 32 },
   navLink: { color: "rgba(255,255,255,0.75)", fontSize: 14, cursor: "pointer" },
-  content: { position: "relative", zIndex: 10, flex: 1, display: "flex", alignItems: "center", padding: "40px 48px", gap: 60, maxWidth: 1100, margin: "0 auto", width: "100%" },
+  content: { position: "relative", zIndex: 10, flex: 1, display: "flex", alignItems: "center", padding: "40px 48px", gap: 60, maxWidth: 1100, margin: "0 auto", width: "100%", boxSizing: "border-box" },
   leftPanel: { flex: 1, color: "#fff" },
   badge: { display: "inline-block", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.6)", border: "1px solid rgba(255,255,255,0.25)", borderRadius: 20, padding: "4px 12px", marginBottom: 24 },
   headline: { fontSize: 40, fontWeight: "normal", lineHeight: 1.2, margin: "0 0 16px", color: "#fff" },
@@ -270,7 +305,7 @@ const S = {
   perks: { display: "flex", flexDirection: "column", gap: 14 },
   perkItem: { display: "flex", alignItems: "center", gap: 12, fontSize: 13.5, color: "rgba(255,255,255,0.8)" },
   perkIcon: { width: 32, height: 32, borderRadius: 8, background: "rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.15)", flexShrink: 0 },
-  card: { width: 440, background: "#fff", borderRadius: 16, boxShadow: "0 20px 60px rgba(0,0,0,0.15)", padding: "36px 36px 28px", flexShrink: 0, border: "1px solid #e2e8f0" },
+  card: { width: 440, background: "#fff", borderRadius: 16, boxShadow: "0 20px 60px rgba(0,0,0,0.15)", padding: "36px 36px 28px", flexShrink: 0, border: "1px solid #e2e8f0", boxSizing: "border-box" },
   cardTop: { display: "flex", alignItems: "center", gap: 8, marginBottom: 20 },
   cardLogoSm: { width: 26, height: 26, borderRadius: 6, background: "#e8f0fa", display: "flex", alignItems: "center", justifyContent: "center" },
   cardBank: { fontSize: 12, fontWeight: "bold", color: "#1a3a5c", letterSpacing: "0.04em" },
