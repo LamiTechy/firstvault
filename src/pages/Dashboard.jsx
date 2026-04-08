@@ -9,6 +9,12 @@ function getDisplayName(name) {
   return parts.length > 1 ? parts[parts.length - 1] : name;
 }
 
+// ── Get first name for greeting ──────────────────────────────────────────
+function getFirstName(name) {
+  const parts = name.split(" ");
+  return parts[0];
+}
+
 // ── Generate a stable unique account ID from user id ─────────────────────
 function generateAccountId(userId) {
   const seed = String(userId || Date.now());
@@ -193,7 +199,7 @@ export default function Dashboard({ user, onLogout }) {
       <div style={s.heroBanner} className="fvb-hero">
         <div style={s.heroContent} className="fvb-hero-content">
           <div>
-            <h2 style={s.heroGreeting} className="fvb-hero-greeting">Hello {getDisplayName(user.name)}!</h2>
+            <h2 style={s.heroGreeting} className="fvb-hero-greeting">Hello {getFirstName(user.name)}!</h2>
             <p style={s.heroLabel}>Total Account Balance</p>
             <h1 style={s.heroBalance} className="fvb-hero-balance">
               ${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
